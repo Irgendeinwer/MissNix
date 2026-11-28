@@ -1,21 +1,23 @@
 <div align="center">
-
-<img src="assets/docs/banner.svg" alt="MissNix: Local Music Release Radar" width="100%" />
-
-<br />
-
-[![CI](https://github.com/Irgendeinwer/MissNix/actions/workflows/ci.yml/badge.svg)](https://github.com/Irgendeinwer/MissNix/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Irgendeinwer/MissNix?include_prereleases&label=release&color=8B5CF6)](https://github.com/Irgendeinwer/MissNix/releases)
-[![Nix Flake](https://img.shields.io/badge/Nix-Flake-29A9D6?logo=nixos&logoColor=white&labelColor=162238)](flake.nix)
-[![Linux](https://img.shields.io/badge/Linux-AppImage%20%7C%20tar.gz-2A7DA5?logo=linux&logoColor=white)](https://github.com/Irgendeinwer/MissNix/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-EC7799)](LICENSE)
-
-</div>
-
-**MissNix** scans your local music folders, builds a list of the artists in your library, and checks **Deezer** and **MusicBrainz** for new and upcoming albums, EPs, and singles. No accounts, subscriptions, or API keys required.
-
-<div align="center">
-  <img src="assets/docs/workflow-cards.svg" alt="How MissNix Works" width="100%" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/docs/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/docs/banner.svg" />
+    <img src="assets/docs/banner.svg" alt="MissNix — local music release radar" width="520" />
+  </picture>
+  <div>
+    <a href="https://github.com/Irgendeinwer/MissNix/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/Irgendeinwer/MissNix/ci.yml?style=flat-square&amp;label=CI&amp;labelColor=1F1C19&amp;color=332E29" /></a>
+    <a href="https://github.com/Irgendeinwer/MissNix/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Irgendeinwer/MissNix?include_prereleases&amp;style=flat-square&amp;label=Release&amp;labelColor=1F1C19&amp;color=E9B143" /></a>
+    <a href="flake.nix"><img alt="Nix flake" src="https://img.shields.io/badge/Nix-Flake-332E29?style=flat-square&amp;labelColor=1F1C19&amp;color=332E29" /></a>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/License-MIT-332E29?style=flat-square&amp;labelColor=1F1C19&amp;color=332E29" /></a>
+  </div>
+  <br />
+  <p>
+    <strong>MissNix</strong> scans your music folders and checks <strong>Deezer</strong> and&nbsp;<strong>MusicBrainz</strong><br />
+    for new and upcoming releases by the artists in your library.<br />
+    No accounts, subscriptions, or API&nbsp;keys&nbsp;required.
+    <br /><br />
+    <a href="assets/docs/screenshots/radar.png"><img src="assets/docs/screenshots/radar.png" alt="Release Radar with its cover grid and release details inspector" width="100%" /></a>
+  </p>
 </div>
 
 ---
@@ -33,9 +35,7 @@
 
 ## Screenshots
 
-Click a screenshot to open the original image.
-
-[![Release Radar with its cover grid and release details inspector](assets/docs/screenshots/radar.png)](assets/docs/screenshots/radar.png)
+The Release Radar is shown above. Expand the other views below; each screenshot links to the full-size image.
 
 <details>
 <summary>More screenshots: Artists and Settings</summary>
