@@ -157,7 +157,7 @@ missnix [OPTIONS]
 
 ## Contributing & Architecture
 
-Architecture notes, module layout, build checks, and contributor guidelines are in [`AGENTS.md`](AGENTS.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) to get started. [AGENTS.md](AGENTS.md) covers the architecture, project-specific guidelines, and checks.
 
 ## License
 

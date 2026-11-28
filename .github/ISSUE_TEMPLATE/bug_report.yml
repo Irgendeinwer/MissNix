@@ -1,0 +1,53 @@
+name: Bug report
+description: Report a problem with MissNix.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search [existing issues](https://github.com/Irgendeinwer/MissNix/issues) first.
+        Remove tokens, private paths, and other personal information from anything you share.
+  - type: checkboxes
+    id: search
+    attributes:
+      label: Before submitting
+      options:
+        - label: I looked for similar issues.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If the problem is intermittent, describe what you were doing when it happened.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MissNix version or commit
+      description: Run `missnix --version`, or provide the commit if you built from source.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and installation
+      description: Include your OS and version, installation method, and Wayland or X11 if relevant.
+      placeholder: Linux distribution and version, Nix or AppImage, Wayland or X11
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Logs, screenshots, or other context
+      description: Include anything else that may help. Remove private information first.
