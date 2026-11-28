@@ -13,6 +13,7 @@ body:
       label: Before submitting
       options:
         - label: I looked for similar issues.
+          required: true
   - type: textarea
     id: description
     attributes:
@@ -34,7 +35,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: MissNix version or commit
+      label: App version or commit
       description: Run `missnix --version`, or provide the commit if you built from source.
     validations:
       required: true

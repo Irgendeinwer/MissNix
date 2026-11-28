@@ -12,6 +12,7 @@ body:
       label: Before submitting
       options:
         - label: I looked for similar issues.
+          required: true
   - type: textarea
     id: problem
     attributes:
