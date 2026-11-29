@@ -34,7 +34,7 @@ env:
 jobs:
   prepare:
     name: Resolve & Validate Release Target
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: >-
       github.event_name == 'workflow_dispatch' ||
       startsWith(github.ref, 'refs/tags/v') ||
@@ -128,21 +128,21 @@ jobs:
   release-linux-x86_64:
     name: Build, Attest & Publish (${{ needs.prepare.outputs.tag }})
     needs: prepare
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu:22.04
     steps:
-      - name: Checkout exact commit and release history
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-
-      - name: Test release note generation
-        run: python3 -m unittest discover -s tests -p 'test_release_notes.py' -v
-
       - name: Install system build and GUI libraries
+        env:
+          DEBIAN_FRONTEND: noninteractive
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            curl \
+            git \
+            python3 \
             pkg-config \
             cmake \
             file \
@@ -158,6 +158,22 @@ jobs:
             libxcb1-dev \
             libgl1-mesa-dev
 
+          curl -fsSL --retry 3 \
+            https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.deb \
+            -o /tmp/gh.deb
+          dpkg -i /tmp/gh.deb
+          rm -f /tmp/gh.deb
+          git config --system --add safe.directory '*'
+
+      - name: Checkout exact commit and release history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Test release note generation
+        run: python3 -m unittest discover -s tests -p 'test_release_notes.py' -v
+
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -166,7 +182,7 @@ jobs:
       - name: Restore Cargo cache
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: cargo-release-linux-x86_64
+          shared-key: cargo-release-linux-x86_64-ubuntu-22.04
           cache-on-failure: true
 
       - name: Verify formatting, lints & unit tests
@@ -180,6 +196,11 @@ jobs:
           cargo build --release --locked --target x86_64-unknown-linux-gnu
           BIN="target/x86_64-unknown-linux-gnu/release/missnix"
           "$BIN" --version | grep -qx "missnix ${{ needs.prepare.outputs.version }}"
+          if objdump -T "$BIN" | grep -Eq 'GLIBC_2\.(3[6-9]|[4-9][0-9])'; then
+            echo "::error::Release binary links against GLIBC > 2.35"
+            objdump -T "$BIN" | grep -Eo 'GLIBC_[0-9.]+' | sort -uV
+            exit 1
+          fi
 
       - name: Package linux-x86_64 archive, portable AppImage & SHA256SUMS
         id: pkg
