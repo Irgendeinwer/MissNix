@@ -125,9 +125,57 @@ jobs:
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
           echo "Validated immutable release target: $TAG (commit $GITHUB_SHA)"
 
+  # Match the Linux CI runner for quality checks; reserve the 22.04 container
+  # below for producing a binary with the intended GLIBC compatibility floor.
+  verify-linux:
+    name: Verify Linux workspace (CI toolchain)
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install system build and GUI libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            cmake \
+            libfontconfig1-dev \
+            libfreetype-dev \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxcb1-dev \
+            libgl1-mesa-dev
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Restore Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: cargo-release-verify-linux
+          cache-on-failure: true
+
+      - name: Fetch locked dependencies
+        run: cargo fetch --locked
+
+      - name: Verify Rust workspace
+        uses: ./.github/actions/verify-cargo
+        with:
+          offline: "true"
+
   build-linux-x86_64:
     name: Build linux-x86_64 (${{ needs.prepare.outputs.tag }})
-    needs: prepare
+    needs: [prepare, verify-linux]
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:22.04
@@ -177,12 +225,8 @@ jobs:
           shared-key: cargo-release-linux-x86_64-ubuntu-22.04
           cache-on-failure: true
 
-      - name: Verify formatting, lints & unit tests
-        run: |
-          set -euo pipefail
-          cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --locked
+      - name: Fetch locked dependencies for release build
+        run: cargo fetch --locked
 
       - name: Build stripped release binary
         run: |
@@ -225,13 +269,13 @@ jobs:
           shared-key: cargo-release-windows-x86_64
           cache-on-failure: true
 
-      - name: Verify formatting, lints & unit tests on Windows
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --locked
+      - name: Fetch locked dependencies
+        run: cargo fetch --locked
+
+      - name: Verify Rust workspace
+        uses: ./.github/actions/verify-cargo
+        with:
+          offline: "true"
 
       - name: Build stripped Windows release binary & package zip
         shell: bash
@@ -260,7 +304,7 @@ jobs:
 
   publish:
     name: Package, Attest & Publish (${{ needs.prepare.outputs.tag }})
-    needs: [prepare, build-linux-x86_64, build-windows-x86_64]
+    needs: [prepare, verify-linux, build-linux-x86_64, build-windows-x86_64]
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout exact commit and release history

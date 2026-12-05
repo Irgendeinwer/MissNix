@@ -158,16 +158,18 @@ gh attestation verify missnix-v*-linux-x86_64.AppImage --repo Irgendeinwer/MissN
 
 ## 5. Verification & Release Workflow
 
-Run all checks locally (inside `nix develop` or a Rust 2024 toolchain environment):
+Run the same Rust checks used by the CI/release composite action locally (inside `nix develop` or a Rust 2024 toolchain environment):
 
 ```bash
-{
-  cargo fmt --all -- --check
-  cargo clippy --workspace --all-targets --locked -- -D warnings
-  cargo test --workspace --locked
-  nix flake check
-} 2>&1 | tee log.txt
+set -euo pipefail
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --workspace --locked
+nix flake check
 ```
+
+The Cargo steps are shared by [`.github/actions/verify-cargo`](.github/actions/verify-cargo/action.yml). On CI, dependencies are fetched once with `cargo fetch --locked`, then those checks run in Cargo offline mode so locked verification cannot silently resolve new dependencies.
 
 The responsive Slint interaction tests also run in CI. On Linux, with Node.js 22.18+ and Xvfb installed:
 

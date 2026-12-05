@@ -27,7 +27,7 @@ jobs:
 
   cargo:
     name: Cargo (fmt, clippy, test, build, headless CLI)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -57,11 +57,8 @@ jobs:
       - name: Restore Cargo cache
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: cargo-ci
+          shared-key: cargo-ci-v2
           cache-on-failure: true
-
-      - name: Check formatting
-        run: cargo fmt --all -- --check
 
       - name: Fetch locked dependencies for offline verification
         run: |
@@ -72,32 +69,10 @@ jobs:
             exit 1
           fi
 
-      - name: Run Clippy (-D warnings)
-        run: |
-          set -o pipefail
-          if ! cargo clippy --workspace --all-targets --offline --locked -- -D warnings 2>&1 | tee /tmp/clippy.log; then
-            MSG=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/clippy.log | tail -n 35 | cut -c1-240 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
-            echo "::error title=cargo clippy failed::${MSG}"
-            exit 1
-          fi
-
-      - name: Run offline test suite
-        run: |
-          set -o pipefail
-          if ! cargo test --workspace --offline --locked 2>&1 | tee /tmp/cargo_test.log; then
-            MSG=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/cargo_test.log | tail -n 35 | cut -c1-240 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
-            echo "::error title=cargo test failed::${MSG}"
-            exit 1
-          fi
-
-      - name: Build full workspace and Slint GUI binary
-        run: |
-          set -o pipefail
-          if ! cargo build --workspace --offline --locked 2>&1 | tee /tmp/build.log; then
-            MSG=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/build.log | tail -n 35 | cut -c1-240 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
-            echo "::error title=cargo build failed::${MSG}"
-            exit 1
-          fi
+      - name: Verify Rust workspace
+        uses: ./.github/actions/verify-cargo
+        with:
+          offline: "true"
 
       - name: Run headless CLI smoke test
         run: |
@@ -170,34 +145,18 @@ jobs:
           shared-key: cargo-ci-windows
           cache-on-failure: true
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+      - name: Fetch locked dependencies for offline verification
+        run: cargo fetch --locked
 
-      - name: Run Clippy (-D warnings)
-        shell: bash
-        run: |
-          set -o pipefail
-          if ! cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee clippy.log; then
-            MSG=$(sed 's/\x1b\[[0-9;]*m//g' clippy.log | tail -n 35 | cut -c1-240 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
-            echo "::error title=cargo clippy windows failed::${MSG}"
-            exit 1
-          fi
+      - name: Verify Rust workspace
+        uses: ./.github/actions/verify-cargo
+        with:
+          offline: "true"
 
-      - name: Run test suite on Windows
-        shell: bash
-        run: |
-          set -o pipefail
-          if ! cargo test --workspace --locked 2>&1 | tee cargo_test.log; then
-            MSG=$(sed 's/\x1b\[[0-9;]*m//g' cargo_test.log | tail -n 35 | cut -c1-240 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
-            echo "::error title=cargo test windows failed::${MSG}"
-            exit 1
-          fi
-
-      - name: Build Windows GUI binary & run headless CLI smoke test
+      - name: Run Windows headless CLI smoke test
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --workspace --locked
           BIN=./target/debug/missnix.exe
           "$BIN" --version
           "$BIN" --help

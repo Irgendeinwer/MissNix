@@ -17,7 +17,7 @@ nix develop
 cargo run
 ```
 
-Without Nix, use a recent stable Rust toolchain with `rustfmt` and `clippy`. The [CI workflow](.github/workflows/ci.yml) lists the Linux build dependencies.
+Without Nix, use a recent stable Rust toolchain with `rustfmt` and `clippy`. The [CI workflow](.github/workflows/ci.yml) lists the Linux build dependencies. The Rust checks are shared with release builds in [`.github/actions/verify-cargo`](.github/actions/verify-cargo/action.yml): run `cargo fetch --locked`, then `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, `cargo test --workspace --locked`, and `cargo build --workspace --locked`.
 
 ## Pull requests
 

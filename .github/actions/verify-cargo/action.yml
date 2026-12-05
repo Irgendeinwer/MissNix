@@ -1,0 +1,36 @@
+name: Verify Cargo workspace
+
+description: Run the locked Rust workspace checks used by CI and release builds.
+
+inputs:
+  offline:
+    description: Use Cargo's offline mode after dependencies have been fetched.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Check Rust formatting
+      shell: bash
+      env:
+        CARGO_NET_OFFLINE: ${{ inputs.offline }}
+      run: cargo fmt --all -- --check
+
+    - name: Run Clippy with warnings denied
+      shell: bash
+      env:
+        CARGO_NET_OFFLINE: ${{ inputs.offline }}
+      run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+    - name: Run workspace tests
+      shell: bash
+      env:
+        CARGO_NET_OFFLINE: ${{ inputs.offline }}
+      run: cargo test --workspace --locked
+
+    - name: Build the workspace
+      shell: bash
+      env:
+        CARGO_NET_OFFLINE: ${{ inputs.offline }}
+      run: cargo build --workspace --locked
