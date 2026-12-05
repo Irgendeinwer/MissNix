@@ -1,3 +1,5 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod audio_player;
 mod controller;
 mod folder_picker;
@@ -29,7 +31,32 @@ impl HeadlessOptions {
     }
 }
 
+#[cfg(target_os = "windows")]
+fn attach_parent_console_if_needed() {
+    const ATTACH_PARENT_PROCESS: u32 = 0xFFFF_FFFF;
+    const STD_OUTPUT_HANDLE: u32 = (-11i32) as u32;
+    const STD_ERROR_HANDLE: u32 = (-12i32) as u32;
+    const INVALID_HANDLE: *mut std::ffi::c_void = (-1isize) as *mut std::ffi::c_void;
+    unsafe extern "system" {
+        fn AttachConsole(dw_process_id: u32) -> i32;
+        fn GetStdHandle(n_std_handle: u32) -> *mut std::ffi::c_void;
+    }
+    unsafe {
+        let out = GetStdHandle(STD_OUTPUT_HANDLE);
+        let err = GetStdHandle(STD_ERROR_HANDLE);
+        let out_unattached = out.is_null() || out == INVALID_HANDLE;
+        let err_unattached = err.is_null() || err == INVALID_HANDLE;
+        if out_unattached && err_unattached {
+            let _ = AttachConsole(ATTACH_PARENT_PROCESS);
+        }
+    }
+}
+
 fn main() -> ExitCode {
+    #[cfg(target_os = "windows")]
+    if std::env::args_os().len() > 1 {
+        attach_parent_console_if_needed();
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut paths = AppPaths::resolve();
     let mut headless = HeadlessOptions::default();
@@ -287,19 +314,79 @@ fn send_release_notification(new_added: usize, unseen_total: usize) {
         "new releases"
     };
     let body = format!("{new_added} {noun} discovered ({unseen_total} unseen total)");
-    match Command::new("notify-send")
-        .args(["-a", "MissNix", "-i", "missnix", "MissNix Release Radar"])
-        .arg(&body)
-        // A notification helper must not contaminate structured CLI output.
-        .stdout(Stdio::null())
-        .status()
+
+    #[cfg(target_os = "windows")]
     {
-        Ok(status) if status.success() => {}
-        Ok(status) => {
-            eprintln!("Warning: notify-send exited with status {status}");
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let script = "$reg = 'HKCU:\\Software\\Classes\\AppUserModelId\\MissNix'; \
+                      if (-not (Test-Path $reg)) { New-Item -Path $reg -Force > $null }; \
+                      New-ItemProperty -Path $reg -Name 'DisplayName' -Value 'MissNix' -PropertyType String -Force > $null; \
+                      [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
+                      [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null; \
+                      $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
+                      $xml.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text></text><text></text></binding></visual></toast>'); \
+                      $nodes = $xml.GetElementsByTagName('text'); \
+                      $nodes.Item(0).AppendChild($xml.CreateTextNode($env:MISSNIX_NOTIFY_TITLE)) > $null; \
+                      $nodes.Item(1).AppendChild($xml.CreateTextNode($env:MISSNIX_NOTIFY_BODY)) > $null; \
+                      $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+                      [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('MissNix').Show($toast)";
+        match Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .env("MISSNIX_NOTIFY_TITLE", "MissNix Release Radar")
+            .env("MISSNIX_NOTIFY_BODY", &body)
+            .creation_flags(CREATE_NO_WINDOW)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+        {
+            Ok(status) if status.success() => {}
+            Ok(status) => {
+                eprintln!("Warning: Windows toast notification exited with status {status}");
+            }
+            Err(err) => {
+                eprintln!("Warning: failed to run Windows toast notification: {err}");
+            }
         }
-        Err(err) => {
-            eprintln!("Warning: failed to run notify-send: {err}");
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        match Command::new("osascript")
+            .args([
+                "-e",
+                "on run argv\ndisplay notification (item 1 of argv) with title \"MissNix Release Radar\"\nend run",
+                &body,
+            ])
+            .stdout(Stdio::null())
+            .status()
+        {
+            Ok(status) if status.success() => {}
+            Ok(status) => {
+                eprintln!("Warning: osascript notification exited with status {status}");
+            }
+            Err(err) => {
+                eprintln!("Warning: failed to run osascript notification: {err}");
+            }
+        }
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    {
+        match Command::new("notify-send")
+            .args(["-a", "MissNix", "-i", "missnix", "MissNix Release Radar"])
+            .arg(&body)
+            // A notification helper must not contaminate structured CLI output.
+            .stdout(Stdio::null())
+            .status()
+        {
+            Ok(status) if status.success() => {}
+            Ok(status) => {
+                eprintln!("Warning: notify-send exited with status {status}");
+            }
+            Err(err) => {
+                eprintln!("Warning: failed to run notify-send: {err}");
+            }
         }
     }
 }

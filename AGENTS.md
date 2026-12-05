@@ -121,7 +121,7 @@ ExecStart=%h/.nix-profile/bin/missnix --check --status
 
 ### Release Artifact Verification (SHA-256 & SLSA Provenance)
 
-Release builds publish `missnix-vX.Y.Z-linux-x86_64.AppImage`, `missnix-vX.Y.Z-linux-x86_64.tar.gz`, and `SHA256SUMS` with GitHub Artifact Attestations:
+Release builds publish `missnix-vX.Y.Z-linux-x86_64.AppImage`, `missnix-vX.Y.Z-linux-x86_64.tar.gz`, `missnix-vX.Y.Z-windows-x86_64.zip`, and `SHA256SUMS` with GitHub Artifact Attestations:
 
 ```bash
 sha256sum -c SHA256SUMS
@@ -152,22 +152,24 @@ gh attestation verify missnix-v*-linux-x86_64.AppImage --repo Irgendeinwer/MissN
 
 ### Audio Preview Engine (`src/audio_player/` & `sync.rs`)
 - Deezer `preview_url` CDN query strings contain expiring `hdnea=exp=<unix_ts>` tokens. Always check `is_deezer_preview_url_expired` and refresh track URLs via `refresh_release_tracks` on expiration or HTTP 401/403 before failing playback.
-- Runtime audio libraries (`libpulse-simple.so.0`, `libasound.so.2`) load dynamically via `libloading` with subprocess fallback (`pw-cat` / `paplay` / `aplay` / `ffplay`); `flake.nix` wraps `libpulseaudio` and `alsa-lib` into `LD_LIBRARY_PATH`.
+- Runtime audio libraries (`libpulse-simple.so.0` and `libasound.so.2` on Linux, `winmm.dll` `waveOut` on Windows) load dynamically via `libloading` with subprocess fallback (`pw-cat` / `paplay` / `play`); `flake.nix` wraps `libpulseaudio` and `alsa-lib` into `LD_LIBRARY_PATH`.
 
 ---
 
 ## 5. Verification & Release Workflow
 
-Run all checks locally (inside `nix develop` or a Rust 2024 toolchain environment):
+Run the same Rust checks used by the CI/release composite action locally (inside `nix develop` or a Rust 2024 toolchain environment):
 
 ```bash
-{
-  cargo fmt --all -- --check
-  cargo clippy --workspace --all-targets --locked -- -D warnings
-  cargo test --workspace --locked
-  nix flake check
-} 2>&1 | tee log.txt
+set -euo pipefail
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo build --workspace --locked
+nix flake check
 ```
+
+The Cargo steps are shared by [`.github/actions/verify-cargo`](.github/actions/verify-cargo/action.yml). On CI, dependencies are fetched once with `cargo fetch --locked`, then those checks run in Cargo offline mode so locked verification cannot silently resolve new dependencies.
 
 The responsive Slint interaction tests also run in CI. On Linux, with Node.js 22.18+ and Xvfb installed:
 
@@ -190,7 +192,7 @@ The package is still a single `buildRustPackage` derivation: a Rust source chang
 ### Publishing an Immutable Release
 
 1. Bump `version` under `[workspace.package]` in root `Cargo.toml` (`crates/missnix-core/Cargo.toml` and `flake.nix` read it automatically) and update `Cargo.lock`.
-2. Commit to `main` with `release: vX.Y.Z` (or `chore(release): vX.Y.Z`) and push — `.github/workflows/release.yml` runs tests, builds `missnix-vX.Y.Z-linux-x86_64.AppImage` + `missnix-vX.Y.Z-linux-x86_64.tar.gz` + `SHA256SUMS`, signs SLSA build provenance, creates tag `vX.Y.Z`, and publishes the immutable GitHub Release.
+2. Commit to `main` with `release: vX.Y.Z` (or `chore(release): vX.Y.Z`) and push — `.github/workflows/release.yml` runs tests, builds `missnix-vX.Y.Z-linux-x86_64.AppImage` + `missnix-vX.Y.Z-linux-x86_64.tar.gz` + `missnix-vX.Y.Z-windows-x86_64.zip` + `SHA256SUMS`, signs SLSA build provenance, creates tag `vX.Y.Z`, and publishes the immutable GitHub Release.
 
 Release notes summarize commits since the closest published stable release on the target's ancestry and append GitHub's generated pull-request and contributor notes for the same range. Prereleases are cumulative from that stable release, and unpublished tags are ignored. Without a previous stable release, the summary covers the entire history; GitHub's PR section is included only if it covers the same range. The release job needs a full checkout with tags. Run the offline regression tests with:
 

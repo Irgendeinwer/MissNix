@@ -125,9 +125,57 @@ jobs:
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
           echo "Validated immutable release target: $TAG (commit $GITHUB_SHA)"
 
-  release-linux-x86_64:
-    name: Build, Attest & Publish (${{ needs.prepare.outputs.tag }})
+  # Match the Linux CI runner for quality checks; reserve the 22.04 container
+  # below for producing a binary with the intended GLIBC compatibility floor.
+  verify-linux:
+    name: Verify Linux workspace (CI toolchain)
     needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install system build and GUI libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            cmake \
+            libfontconfig1-dev \
+            libfreetype-dev \
+            libwayland-dev \
+            libxkbcommon-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxcb1-dev \
+            libgl1-mesa-dev
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Restore Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: cargo-release-verify-linux
+          cache-on-failure: true
+
+      - name: Fetch locked dependencies
+        run: cargo fetch --locked
+
+      - name: Verify Rust workspace
+        uses: ./.github/actions/verify-cargo
+        with:
+          offline: "true"
+
+  build-linux-x86_64:
+    name: Build linux-x86_64 (${{ needs.prepare.outputs.tag }})
+    needs: [prepare, verify-linux]
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:22.04
@@ -145,8 +193,6 @@ jobs:
             python3 \
             pkg-config \
             cmake \
-            file \
-            desktop-file-utils \
             libfontconfig1-dev \
             libfreetype-dev \
             libwayland-dev \
@@ -157,12 +203,6 @@ jobs:
             libxrandr-dev \
             libxcb1-dev \
             libgl1-mesa-dev
-
-          curl -fsSL --retry 3 \
-            https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_amd64.deb \
-            -o /tmp/gh.deb
-          dpkg -i /tmp/gh.deb
-          rm -f /tmp/gh.deb
           git config --system --add safe.directory '*'
 
       - name: Checkout exact commit and release history
@@ -185,14 +225,12 @@ jobs:
           shared-key: cargo-release-linux-x86_64-ubuntu-22.04
           cache-on-failure: true
 
-      - name: Verify formatting, lints & unit tests
-        run: |
-          cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-          cargo test --workspace --locked
+      - name: Fetch locked dependencies for release build
+        run: cargo fetch --locked
 
       - name: Build stripped release binary
         run: |
+          set -euo pipefail
           cargo build --release --locked --target x86_64-unknown-linux-gnu
           BIN="target/x86_64-unknown-linux-gnu/release/missnix"
           "$BIN" --version | grep -qx "missnix ${{ needs.prepare.outputs.version }}"
@@ -202,6 +240,108 @@ jobs:
             exit 1
           fi
 
+      - name: Upload linux-x86_64 binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: bin-linux-x86_64
+          path: target/x86_64-unknown-linux-gnu/release/missnix
+          if-no-files-found: error
+
+  build-windows-x86_64:
+    name: Build windows-x86_64 (${{ needs.prepare.outputs.tag }})
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - name: Checkout exact commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+
+      - name: Restore Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: cargo-release-windows-x86_64
+          cache-on-failure: true
+
+      - name: Fetch locked dependencies
+        run: cargo fetch --locked
+
+      - name: Verify Rust workspace
+        uses: ./.github/actions/verify-cargo
+        with:
+          offline: "true"
+
+      - name: Build stripped Windows release binary & package zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.prepare.outputs.tag }}"
+          STAGE="missnix-${TAG}-windows-x86_64"
+          WINDOWS_ARCHIVE="${STAGE}.zip"
+          cargo build --release --locked --target x86_64-pc-windows-msvc
+          BIN="target/x86_64-pc-windows-msvc/release/missnix.exe"
+          "$BIN" --version | tr -d '\r' | grep -qx "missnix ${{ needs.prepare.outputs.version }}"
+
+          mkdir -p "dist/${STAGE}"
+          cp "${BIN}" "dist/${STAGE}/missnix.exe"
+          cp README.md LICENSE "dist/${STAGE}/"
+          powershell -NoProfile -NonInteractive -Command \
+            "Compress-Archive -Path 'dist/${STAGE}' -DestinationPath 'dist/${WINDOWS_ARCHIVE}' -Force"
+          test -s "dist/${WINDOWS_ARCHIVE}"
+
+      - name: Upload windows-x86_64 archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-windows-x86_64
+          path: dist/missnix-${{ needs.prepare.outputs.tag }}-windows-x86_64.zip
+          if-no-files-found: error
+
+  publish:
+    name: Package, Attest & Publish (${{ needs.prepare.outputs.tag }})
+    needs: [prepare, verify-linux, build-linux-x86_64, build-windows-x86_64]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout exact commit and release history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Install packaging and runtime GUI libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            file \
+            desktop-file-utils \
+            libfontconfig1 \
+            libfreetype6 \
+            libwayland-client0 \
+            libxkbcommon0 \
+            libx11-6 \
+            libxcursor1 \
+            libxi6 \
+            libxrandr2 \
+            libxcb1 \
+            libgl1
+
+      - name: Download built linux-x86_64 binary
+        uses: actions/download-artifact@v8
+        with:
+          name: bin-linux-x86_64
+          path: target/x86_64-unknown-linux-gnu/release
+
+      - name: Download built windows-x86_64 archive
+        uses: actions/download-artifact@v8
+        with:
+          name: dist-windows-x86_64
+          path: dist
+
       - name: Package linux-x86_64 archive, portable AppImage & SHA256SUMS
         id: pkg
         run: |
@@ -210,7 +350,15 @@ jobs:
           STAGE="missnix-${TAG}-linux-x86_64"
           ARCHIVE="${STAGE}.tar.gz"
           APPIMAGE="${STAGE}.AppImage"
+          WINDOWS_ARCHIVE="missnix-${TAG}-windows-x86_64.zip"
           BIN="target/x86_64-unknown-linux-gnu/release/missnix"
+          chmod +x "${BIN}"
+          "${BIN}" --version | grep -qx "missnix ${{ needs.prepare.outputs.version }}"
+          if objdump -T "${BIN}" | grep -Eq 'GLIBC_2\.(3[6-9]|[4-9][0-9])'; then
+            echo "::error::Release binary links against GLIBC > 2.35"
+            objdump -T "${BIN}" | grep -Eo 'GLIBC_[0-9.]+' | sort -uV
+            exit 1
+          fi
 
           mkdir -p "dist/${STAGE}/bin" \
                    "dist/${STAGE}/share/icons/hicolor/scalable/apps" \
@@ -263,18 +411,30 @@ jobs:
           curl -fsSL --retry 3 \
             -o dist/appimagetool-x86_64.AppImage \
             https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+          printf '%s  %s\n' \
+            "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0" \
+            "dist/appimagetool-x86_64.AppImage" | sha256sum -c -
           chmod +x dist/appimagetool-x86_64.AppImage
 
+          curl -fsSL --retry 3 \
+            -o dist/runtime-x86_64 \
+            https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          printf '%s  %s\n' \
+            "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d" \
+            "dist/runtime-x86_64" | sha256sum -c -
+          chmod +x dist/runtime-x86_64
+
           APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 \
-            ./dist/appimagetool-x86_64.AppImage "${APPDIR}" "dist/${APPIMAGE}"
+            ./dist/appimagetool-x86_64.AppImage --runtime-file dist/runtime-x86_64 "${APPDIR}" "dist/${APPIMAGE}"
           chmod +x "dist/${APPIMAGE}"
 
           # Smoke-test portable AppImage execution
           APPIMAGE_EXTRACT_AND_RUN=1 "./dist/${APPIMAGE}" --version | grep -qx "missnix ${{ needs.prepare.outputs.version }}"
 
-          (cd dist && sha256sum "${APPIMAGE}" "${ARCHIVE}" > SHA256SUMS)
+          (cd dist && sha256sum "${APPIMAGE}" "${ARCHIVE}" "${WINDOWS_ARCHIVE}" > SHA256SUMS)
           echo "archive=${ARCHIVE}" >> "$GITHUB_OUTPUT"
           echo "appimage=${APPIMAGE}" >> "$GITHUB_OUTPUT"
+          echo "windows_archive=${WINDOWS_ARCHIVE}" >> "$GITHUB_OUTPUT"
 
       - name: Attest build provenance (SLSA)
         uses: actions/attest-build-provenance@v4
@@ -282,6 +442,7 @@ jobs:
           subject-path: |
             dist/${{ steps.pkg.outputs.appimage }}
             dist/${{ steps.pkg.outputs.archive }}
+            dist/${{ steps.pkg.outputs.windows_archive }}
             dist/SHA256SUMS
 
       - name: Generate release notes
@@ -302,6 +463,7 @@ jobs:
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
           ARCHIVE: ${{ steps.pkg.outputs.archive }}
           APPIMAGE: ${{ steps.pkg.outputs.appimage }}
+          WINDOWS_ARCHIVE: ${{ steps.pkg.outputs.windows_archive }}
         run: |
           set -euo pipefail
 
@@ -316,6 +478,7 @@ jobs:
             gh release create "$TAG" \
               "dist/${APPIMAGE}" \
               "dist/${ARCHIVE}" \
+              "dist/${WINDOWS_ARCHIVE}" \
               "dist/SHA256SUMS" \
               --verify-tag \
               --title "MissNix ${TAG}" \
@@ -325,6 +488,7 @@ jobs:
             gh release create "$TAG" \
               "dist/${APPIMAGE}" \
               "dist/${ARCHIVE}" \
+              "dist/${WINDOWS_ARCHIVE}" \
               "dist/SHA256SUMS" \
               --verify-tag \
               --title "MissNix ${TAG}" \
