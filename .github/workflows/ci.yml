@@ -57,7 +57,7 @@ jobs:
       - name: Restore Cargo cache
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: cargo-ci
+          shared-key: cargo-ci-v2
           cache-on-failure: true
 
       - name: Fetch locked dependencies for offline verification
