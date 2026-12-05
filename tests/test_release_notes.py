@@ -307,7 +307,12 @@ class ReleaseNotesTests(unittest.TestCase):
         Path("runner").mkdir()
         Path("runner/release-notes.md").write_text("generated notes", encoding="utf-8")
         Path("dist").mkdir()
-        for asset in ("package.AppImage", "package.tar.gz", "SHA256SUMS"):
+        for asset in (
+            "package.AppImage",
+            "package.tar.gz",
+            "package-windows-x86_64.zip",
+            "SHA256SUMS",
+        ):
             Path("dist", asset).write_text("asset", encoding="utf-8")
 
         for prerelease, tag_exists in (("false", "true"), ("true", "false")):
@@ -325,6 +330,7 @@ class ReleaseNotesTests(unittest.TestCase):
                         "PRERELEASE": prerelease,
                         "APPIMAGE": "package.AppImage",
                         "ARCHIVE": "package.tar.gz",
+                        "WINDOWS_ARCHIVE": "package-windows-x86_64.zip",
                         "RUNNER_TEMP": str(Path("runner").resolve()),
                     }
                 )
@@ -334,6 +340,7 @@ class ReleaseNotesTests(unittest.TestCase):
                 self.assertEqual(create[:3], ["release", "create", "v1.1.0"])
                 self.assertIn("dist/package.AppImage", create)
                 self.assertIn("dist/package.tar.gz", create)
+                self.assertIn("dist/package-windows-x86_64.zip", create)
                 self.assertIn("dist/SHA256SUMS", create)
                 self.assertIn("--verify-tag", create)
                 self.assertIn("--notes-file", create)

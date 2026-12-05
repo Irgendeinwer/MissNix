@@ -1412,3 +1412,27 @@ fn failed_duplicate_merge_rolls_back_tracks_and_metadata() {
         .unwrap();
     assert_eq!(count, 2);
 }
+
+#[test]
+fn windows_verbatim_paths_and_tilde_backslashes_are_normalized() {
+    use super::{expand_tilde, strip_windows_verbatim_prefix};
+
+    assert_eq!(
+        strip_windows_verbatim_prefix(r"\\?\C:\Users\Alice\Music"),
+        r"C:\Users\Alice\Music"
+    );
+    assert_eq!(
+        strip_windows_verbatim_prefix(r"\\?\UNC\nas\library\flac"),
+        r"\\nas\library\flac"
+    );
+    assert_eq!(
+        strip_windows_verbatim_prefix("/home/alice/Music"),
+        "/home/alice/Music"
+    );
+    if let Some(home) = dirs::home_dir() {
+        assert_eq!(
+            expand_tilde(r"~\Music"),
+            home.join("Music").to_string_lossy().to_string()
+        );
+    }
+}

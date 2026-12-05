@@ -9,7 +9,7 @@ use crate::normalize::now_rfc3339_utc;
 use crate::scanner::{ScanOptions, ScanOutcome};
 
 use super::settings::{advance_scan_revision, load_settings_from_conn, scan_revision};
-use super::{Database, expand_tilde};
+use super::{Database, expand_tilde, strip_windows_verbatim_prefix};
 
 /// A consistent view of the configured folders and scan preferences. Apply the
 /// resulting scan with this same snapshot to reject stale concurrent workers.
@@ -40,7 +40,7 @@ impl Database {
         let expanded = expand_tilde(trimmed);
         let canonical = std::fs::canonicalize(&expanded)
             .unwrap_or_else(|_| std::path::PathBuf::from(&expanded));
-        let path_str = canonical.to_string_lossy().to_string();
+        let path_str = strip_windows_verbatim_prefix(&canonical.to_string_lossy());
         let now = now_rfc3339_utc();
 
         let tx = Transaction::new_unchecked(&self.conn, TransactionBehavior::Immediate)?;

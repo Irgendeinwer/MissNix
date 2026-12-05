@@ -220,7 +220,7 @@ fn merge_provider_labels(existing: &str, incoming: &str) -> String {
 }
 
 pub fn expand_tilde(path: &str) -> String {
-    if let Some(rest) = path.strip_prefix("~/") {
+    if let Some(rest) = path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\")) {
         if let Some(home) = dirs::home_dir() {
             return home.join(rest).to_string_lossy().to_string();
         }
@@ -230,4 +230,14 @@ pub fn expand_tilde(path: &str) -> String {
         return home.to_string_lossy().to_string();
     }
     path.to_string()
+}
+
+pub fn strip_windows_verbatim_prefix(path: &str) -> String {
+    if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{unc}")
+    } else if let Some(rest) = path.strip_prefix(r"\\?\") {
+        rest.to_string()
+    } else {
+        path.to_string()
+    }
 }

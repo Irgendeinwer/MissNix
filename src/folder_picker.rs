@@ -19,24 +19,30 @@ pub fn pick_music_folder() -> Result<Option<PathBuf>, String> {
             return Ok(None);
         }
         let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        return Ok((!path.is_empty()).then(|| PathBuf::from(path)));
+        Ok((!path.is_empty()).then(|| PathBuf::from(path)))
     }
 
     #[cfg(target_os = "windows")]
     {
-        let script = "Add-Type -AssemblyName System.Windows.Forms; \
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let script = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; \
+                      Add-Type -AssemblyName System.Windows.Forms; \
+                      $top = New-Object System.Windows.Forms.Form; \
+                      $top.TopMost = $true; \
                       $f = New-Object System.Windows.Forms.FolderBrowserDialog; \
                       $f.Description = 'Select Music Library Folder'; \
-                      if ($f.ShowDialog() -eq 'OK') { Write-Output $f.SelectedPath }";
+                      if ($f.ShowDialog($top) -eq 'OK') { [Console]::Out.Write($f.SelectedPath) }";
         let out = Command::new("powershell")
-            .args(["-NoProfile", "-Command", script])
+            .args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script])
+            .creation_flags(CREATE_NO_WINDOW)
             .output()
             .map_err(|e| format!("Failed to invoke Windows folder chooser: {e}"))?;
         if !out.status.success() {
             return Ok(None);
         }
         let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        return Ok((!path.is_empty()).then(|| PathBuf::from(path)));
+        Ok((!path.is_empty()).then(|| PathBuf::from(path)))
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]

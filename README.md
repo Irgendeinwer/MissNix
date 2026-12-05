@@ -54,14 +54,16 @@ The Release Radar is shown above. Expand the other views below; each screenshot 
 
 ## Install & Run
 
-### Prebuilt Linux Downloads
+### Prebuilt Linux & Windows Downloads
 
-Grab the latest `.AppImage` or `.tar.gz` archive from [**Releases**](https://github.com/Irgendeinwer/MissNix/releases):
+Grab the latest Linux `.AppImage` / `.tar.gz` or Windows `.zip` archive from [**Releases**](https://github.com/Irgendeinwer/MissNix/releases):
 
 ```bash
 chmod +x missnix-v*-linux-x86_64.AppImage
 ./missnix-v*-linux-x86_64.AppImage
 ```
+
+On Windows (`x86_64`), extract `missnix-v*-windows-x86_64.zip` and run `missnix.exe`.
 
 ### Nix / NixOS
 

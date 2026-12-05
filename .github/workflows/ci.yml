@@ -151,6 +151,65 @@ jobs:
           "$BIN" --db "$SMOKE_DIR/smoke.db" --check --notify --status --json | python3 -c 'import json, sys; r = json.load(sys.stdin); assert r["check"]["artists_checked"] == 0 and r["status"]["tracked_artists"] == 0'
           rm -rf "$SMOKE_DIR"
 
+  cargo_windows:
+    name: Cargo Windows (clippy, test, build, headless CLI)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+
+      - name: Restore Cargo cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: cargo-ci-windows
+          cache-on-failure: true
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (-D warnings)
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee clippy.log; then
+            MSG=$(sed 's/\x1b\[[0-9;]*m//g' clippy.log | tail -n 35 | cut -c1-240 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=cargo clippy windows failed::${MSG}"
+            exit 1
+          fi
+
+      - name: Run test suite on Windows
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! cargo test --workspace --locked 2>&1 | tee cargo_test.log; then
+            MSG=$(sed 's/\x1b\[[0-9;]*m//g' cargo_test.log | tail -n 35 | cut -c1-240 | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=cargo test windows failed::${MSG}"
+            exit 1
+          fi
+
+      - name: Build Windows GUI binary & run headless CLI smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --workspace --locked
+          BIN=./target/debug/missnix.exe
+          "$BIN" --version
+          "$BIN" --help
+          SMOKE_DIR=$(mktemp -d)
+          mkdir -p "$SMOKE_DIR/music/Boards of Canada/1998 - Music Has the Right to Children [FLAC]"
+          printf 'placeholder' > "$SMOKE_DIR/music/Boards of Canada/1998 - Music Has the Right to Children [FLAC]/01 - Wildlife Analysis.flac"
+          OUT=$("$BIN" --db "$SMOKE_DIR/smoke.db" --scan "$SMOKE_DIR/music" --status)
+          echo "$OUT"
+          echo "$OUT" | grep -q "Artists: 1 total (1 tracked"
+          echo "$OUT" | grep -q "Local Albums Indexed: 1"
+          rm -rf "$SMOKE_DIR"
+
   ui:
     name: Slint responsive UI interactions
     runs-on: ubuntu-latest
