@@ -8,6 +8,8 @@
   outputs =
     { self, nixpkgs }:
     let
+      inherit (nixpkgs) lib;
+
       cargoMeta = builtins.fromTOML (builtins.readFile ./Cargo.toml);
       pkgVersion = cargoMeta.workspace.package.version or cargoMeta.package.version;
 
@@ -17,35 +19,63 @@
         "aarch64-darwin"
       ];
 
-      forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
+      forAllSystems = lib.genAttrs supportedSystems;
 
       mkMissnix =
-        pkgs:
+        {
+          lib,
+          stdenv,
+          rustPlatform,
+          makeDesktopItem,
+          copyDesktopItems,
+          cmake,
+          pkg-config,
+          makeBinaryWrapper,
+          aws-lc,
+          sqlite,
+          expat,
+          fontconfig,
+          freetype,
+          zlib,
+          libGL,
+          vulkan-loader,
+          wayland,
+          libxkbcommon,
+          libx11,
+          libxcb,
+          libxcursor,
+          libxi,
+          libxrandr,
+          libxxf86vm,
+          libpulseaudio,
+          alsa-lib,
+          libnotify,
+          xdg-utils,
+          zenity,
+        }:
         let
-          inherit (pkgs) lib stdenv;
-
           runtimeGuiLibs = [
-            pkgs.expat
-            pkgs.fontconfig
-            pkgs.freetype
-            pkgs.zlib
+            expat
+            fontconfig
+            freetype
+            zlib
           ]
           ++ lib.optionals stdenv.hostPlatform.isLinux [
-            pkgs.libGL
-            pkgs.vulkan-loader
-            pkgs.wayland
-            pkgs.libxkbcommon
-            pkgs.libx11
-            pkgs.libxcb
-            pkgs.libxcursor
-            pkgs.libxi
-            pkgs.libxrandr
-            pkgs.libxxf86vm
-            pkgs.libpulseaudio
-            pkgs.alsa-lib
+            libGL
+            vulkan-loader
+            wayland
+            libxkbcommon
+            libx11
+            libxcb
+            libxcursor
+            libxi
+            libxrandr
+            libxxf86vm
+            libpulseaudio
+            alsa-lib
           ];
 
-          desktopItem = pkgs.makeDesktopItem {
+          desktopItem = makeDesktopItem {
             name = "missnix";
             desktopName = "MissNix";
             genericName = "Music Release Radar";
@@ -67,7 +97,7 @@
             ];
           };
         in
-        pkgs.rustPlatform.buildRustPackage {
+        rustPlatform.buildRustPackage {
           pname = "missnix";
           version = pkgVersion;
 
@@ -90,23 +120,20 @@
           };
 
           nativeBuildInputs = [
-            pkgs.cmake
-            pkgs.pkg-config
-            pkgs.makeWrapper
+            cmake
+            pkg-config
+            makeBinaryWrapper
           ]
           ++ lib.optionals stdenv.hostPlatform.isLinux [
-            pkgs.copyDesktopItems
+            copyDesktopItems
           ];
 
-          buildInputs =
-            runtimeGuiLibs
-            ++ [
-              pkgs.aws-lc
-              pkgs.sqlite
-            ]
-            ++ lib.optionals stdenv.hostPlatform.isLinux [
-              pkgs.libxcb.dev
-            ];
+          dontUseCmakeConfigure = true;
+
+          buildInputs = runtimeGuiLibs ++ [
+            aws-lc
+            sqlite
+          ];
 
           desktopItems = lib.optionals stdenv.hostPlatform.isLinux [
             desktopItem
@@ -117,21 +144,27 @@
             "missnix-core"
           ];
 
-          postInstall = ''
+          postInstall = lib.optionalString stdenv.hostPlatform.isLinux ''
             install -Dm644 assets/missnix.svg \
               $out/share/icons/hicolor/scalable/apps/missnix.svg
-          ''
-          + lib.optionalString stdenv.hostPlatform.isLinux ''
+
             wrapProgram $out/bin/missnix \
-              --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath runtimeGuiLibs}" \
               --suffix PATH : "${
                 lib.makeBinPath [
-                  pkgs.libnotify
-                  pkgs.xdg-utils
-                  pkgs.zenity
+                  libnotify
+                  xdg-utils
+                  zenity
                 ]
               }"
           '';
+
+          postFixup = lib.optionalString stdenv.hostPlatform.isLinux ''
+            patchelf --add-rpath "${lib.makeLibraryPath runtimeGuiLibs}" $out/bin/.missnix-wrapped
+          '';
+
+          passthru = {
+            inherit runtimeGuiLibs;
+          };
 
           meta = {
             description = "Desktop release radar for your local music library — scan your folders, track favorite artists, and miss nothing";
@@ -144,7 +177,7 @@
     in
     {
       overlays.default = final: _prev: {
-        missnix = mkMissnix final;
+        missnix = final.callPackage mkMissnix { };
       };
 
       nixosModules = {
@@ -161,7 +194,7 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          missnix = mkMissnix pkgs;
+          missnix = pkgs.callPackage mkMissnix { };
         in
         {
           inherit missnix;
@@ -169,46 +202,39 @@
         }
       );
 
-      apps = forAllSystems (system: {
-        default = {
-          type = "app";
-          program = "${self.packages.${system}.default}/bin/missnix";
-          meta = {
-            description = "Desktop release radar for your local music library";
+      apps = forAllSystems (
+        system:
+        let
+          app = {
+            type = "app";
+            program = lib.getExe self.packages.${system}.default;
+            meta = {
+              description = "Desktop release radar for your local music library";
+            };
           };
-        };
-      });
+        in
+        {
+          missnix = app;
+          default = app;
+        }
+      );
 
       checks = forAllSystems (system: {
         missnix = self.packages.${system}.default;
       });
 
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt-tree);
+
       devShells = forAllSystems (
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          inherit (pkgs) lib stdenv;
-          guiLibs = [
-            pkgs.fontconfig
-            pkgs.freetype
-          ]
-          ++ lib.optionals stdenv.hostPlatform.isLinux [
-            pkgs.libGL
-            pkgs.vulkan-loader
-            pkgs.wayland
-            pkgs.libxkbcommon
-            pkgs.libx11
-            pkgs.libxcb
-            pkgs.libxcursor
-            pkgs.libxi
-            pkgs.libxrandr
-            pkgs.libpulseaudio
-            pkgs.alsa-lib
-          ];
+          inherit (pkgs) stdenv;
+          missnixPkg = self.packages.${system}.default;
         in
         {
           default = pkgs.mkShell {
-            inputsFrom = [ self.packages.${system}.default ];
+            inputsFrom = [ missnixPkg ];
 
             packages = [
               pkgs.rustc
@@ -220,11 +246,18 @@
               pkgs.sqlite
             ]
             ++ lib.optionals stdenv.hostPlatform.isLinux [
+              pkgs.libnotify
               pkgs.zenity
               pkgs.xdg-utils
             ];
 
-            LD_LIBRARY_PATH = lib.optionalString stdenv.hostPlatform.isLinux (lib.makeLibraryPath guiLibs);
+            env = {
+              RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+            };
+
+            shellHook = lib.optionalString stdenv.hostPlatform.isLinux ''
+              export LD_LIBRARY_PATH="${lib.makeLibraryPath missnixPkg.passthru.runtimeGuiLibs}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            '';
           };
         }
       );
