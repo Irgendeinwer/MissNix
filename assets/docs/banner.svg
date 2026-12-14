@@ -1,16 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 176" width="520" height="176" role="img" aria-label="MissNix — local music release radar">
   <title>MissNix — local music release radar</title>
-  <!-- Record grooves and radar sweep; transparent, without a surrounding tile. -->
-  <g transform="translate(27.73 0)">
-    <g fill="none" stroke="#1C1917" stroke-linecap="round">
-      <circle cx="59" cy="64" r="45" stroke-width="3.5"/>
-      <path d="M59 28a36 36 0 1 0 36 36M59 42a22 22 0 1 0 22 22" stroke-width="0.95" opacity="0.5"/>
-      <path d="M59 35a29 29 0 1 0 29 29" stroke-width="3.5" opacity="0.6"/>
+  <!-- Deadpan Radar Watchman — shared face geometry, unboxed for the wordmark. -->
+  <g transform="translate(34.73 0)">
+    <g transform="translate(9 14)">
+      <svg xmlns="http://www.w3.org/2000/svg" x="0" y="0" width="100" height="100" viewBox="0 0 100 100" overflow="visible"><defs><mask id="face-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <path d="M16 30C16 23 17.5 17 21.5 14.5C23.9 13 26 14.5 28 15.5C32 17.5 42 24.5 48.5 27.2C49.35 27.5538 50.65 27.5538 51.5 27.2C58 24.5 68 17.5 72 15.5C74 14.5 76.1 13 78.5 14.5C82.5 17 84 23 84 30V66C84 79 76 88 65 88H35C24 88 16 79 16 66Z" fill="white"/>
+      <path d="M25.5 48H33.5Q36.5 48 36.5 51Q36.5 54 33.5 54H25.5Q22.5 54 22.5 51Q22.5 48 25.5 48Z" fill="black"/>
+      <path d="M43 66C43.8 68.4 45.5 70.1 48 70.1C49.4 70.1 50 68.7 50 67.6C50 68.7 50.6 70.1 52 70.1C54.5 70.1 56.2 68.4 57 66" fill="none" stroke="black" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="70.5" cy="51" r="5" fill="black"/>
+    </mask></defs><path d="M16 30C16 23 17.5 17 21.5 14.5C23.9 13 26 14.5 28 15.5C32 17.5 42 24.5 48.5 27.2C49.35 27.5538 50.65 27.5538 51.5 27.2C58 24.5 68 17.5 72 15.5C74 14.5 76.1 13 78.5 14.5C82.5 17 84 23 84 30V66C84 79 76 88 65 88H35C24 88 16 79 16 66Z" fill="#181A1E" mask="url(#face-mask)"/><path d="M82.3 51A11.8 11.8 0 1 1 58.7 51A11.8 11.8 0 1 1 82.3 51ZM75.5 51A5 5 0 1 1 65.5 51A5 5 0 1 1 75.5 51Z" fill="#E9B143" fill-rule="evenodd"/><path d="M79.85 51A9.35 9.35 0 1 1 61.15 51A9.35 9.35 0 1 1 79.85 51ZM78.6 51A8.1 8.1 0 1 1 62.4 51A8.1 8.1 0 1 1 78.6 51Z" fill="#D49124" opacity="0.58" fill-rule="evenodd"/><circle cx="67.5" cy="48.5" r="1.5" fill="#FFF8E8" opacity="0.78"/><path d="M43 66C43.8 68.4 45.5 70.1 48 70.1C49.4 70.1 50 68.7 50 67.6C50 68.7 50.6 70.1 52 70.1C54.5 70.1 56.2 68.4 57 66" fill="none" stroke="#EFECE6" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </g>
-    <path d="M63.76 59.24L90.82 32.18" stroke="#E9B143" stroke-width="4.5" stroke-linecap="round"/>
-    <path d="M59 56.5 65.5 60.25v7.5L59 71.5l-6.5-3.75v-7.5Z" fill="none" stroke="#E9B143" stroke-width="2.8" stroke-linejoin="round"/>
-    <circle cx="59" cy="64" r="2.6" fill="#E9B143"/>
-    <circle cx="90.82" cy="32.18" r="5.5" fill="#E9B143"/>
     <!-- Outfit 650 wordmark, converted to outlines (SIL OFL 1.1). -->
     <g fill="#1C1917">
       <path d="M138.1 94V31.04H147.43L172.56 70.8H167.54L192.64 31.04H201.97V94H188.91V53.32L191.34 53.98L174.41 80.77H165.66L148.77 53.98L151.16 53.32V94Z"/>

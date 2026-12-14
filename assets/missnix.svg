@@ -1,63 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <defs>
-    <linearGradient id="surface" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#221E33"/>
-      <stop offset="55%" stop-color="#151320"/>
-      <stop offset="100%" stop-color="#0E0D15"/>
-    </linearGradient>
-    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#584D7A" stop-opacity="0.9"/>
-      <stop offset="100%" stop-color="#2A263B" stop-opacity="0.5"/>
-    </linearGradient>
-    <linearGradient id="sweep" x1="15%" y1="85%" x2="90%" y2="10%">
-      <stop offset="0%" stop-color="#7F67BE" stop-opacity="0.04"/>
-      <stop offset="55%" stop-color="#B69DF8" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#EADDFF" stop-opacity="0.58"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#EADDFF"/>
-      <stop offset="50%" stop-color="#D0BCFF"/>
-      <stop offset="100%" stop-color="#9A82DB"/>
-    </linearGradient>
-    <radialGradient id="beaconGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#EADDFF" stop-opacity="1"/>
-      <stop offset="45%" stop-color="#D0BCFF" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#D0BCFF" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-
-  <!-- Material 3 Squircle Container -->
-  <rect x="14" y="14" width="228" height="228" rx="58" fill="url(#surface)" stroke="url(#rim)" stroke-width="3.5"/>
-
-  <!-- Subtle outer vinyl sheen -->
-  <circle cx="128" cy="128" r="92" fill="#1A1728" stroke="#352F49" stroke-width="2.5"/>
-
-  <!-- Concentric Radar / Vinyl Grooves -->
-  <circle cx="128" cy="128" r="78" fill="none" stroke="#494163" stroke-width="2" stroke-dasharray="12 8"/>
-  <circle cx="128" cy="128" r="62" fill="none" stroke="#5D537D" stroke-width="2.5" stroke-dasharray="96 28"/>
-  <circle cx="128" cy="128" r="44" fill="none" stroke="url(#accent)" stroke-width="3" stroke-opacity="0.65"/>
-
-  <!-- Crosshair subtle ticks -->
-  <line x1="128" y1="36" x2="128" y2="48" stroke="#584E76" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="128" y1="208" x2="128" y2="220" stroke="#584E76" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="36" y1="128" x2="48" y2="128" stroke="#584E76" stroke-width="2.5" stroke-linecap="round"/>
-  <line x1="208" y1="128" x2="220" y2="128" stroke="#584E76" stroke-width="2.5" stroke-linecap="round"/>
-
-  <!-- Dynamic Radar Sweep Wedge -->
-  <path d="M128 128 L193 63 A92 92 0 0 1 220 128 Z" fill="url(#sweep)"/>
-  <line x1="128" y1="128" x2="193" y2="63" stroke="url(#accent)" stroke-width="4.5" stroke-linecap="round"/>
-
-  <!-- Discovered Release Beacon Blip -->
-  <circle cx="176" cy="80" r="22" fill="url(#beaconGlow)"/>
-  <circle cx="176" cy="80" r="7.5" fill="#FFFFFF"/>
-  <circle cx="176" cy="80" r="12.5" fill="none" stroke="#EADDFF" stroke-width="2" stroke-opacity="0.75"/>
-
-  <!-- Secondary subtle blip -->
-  <circle cx="92" cy="86" r="4.5" fill="#88C0D0" fill-opacity="0.9"/>
-  <circle cx="92" cy="86" r="9" fill="none" stroke="#88C0D0" stroke-width="1.5" stroke-opacity="0.4"/>
-
-  <!-- Nix-inspired Hex Vinyl Spindle Label -->
-  <circle cx="128" cy="128" r="24" fill="#2B2440" stroke="url(#accent)" stroke-width="3"/>
-  <polygon points="128,113 141,120.5 141,135.5 128,143 115,135.5 115,120.5" fill="none" stroke="#EADDFF" stroke-width="2.2" stroke-linejoin="round"/>
-  <circle cx="128" cy="128" r="5.5" fill="#F5EFFB"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" fill="none"><title>Deadpan Radar Watchman — Variant B</title><defs>
+          <linearGradient id="tile-tone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E222A"/><stop offset="1" stop-color="#15171B"/></linearGradient>
+          <linearGradient id="tile-rim" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="95"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.08"/><stop offset="0.28" stop-color="#FFFFFF" stop-opacity="0.035"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+          <linearGradient id="head-tone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F3EC"/><stop offset="1" stop-color="#E7E2D6"/></linearGradient>
+          <filter id="head-shadow" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="1.2"/></filter>
+        </defs><defs><mask id="face-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <path d="M16 30C16 23 17.5 17 21.5 14.5C23.9 13 26 14.5 28 15.5C32 17.5 42 24.5 48.5 27.2C49.35 27.5538 50.65 27.5538 51.5 27.2C58 24.5 68 17.5 72 15.5C74 14.5 76.1 13 78.5 14.5C82.5 17 84 23 84 30V66C84 79 76 88 65 88H35C24 88 16 79 16 66Z" fill="white"/>
+      <path d="M25.5 48H33.5Q36.5 48 36.5 51Q36.5 54 33.5 54H25.5Q22.5 54 22.5 51Q22.5 48 25.5 48Z" fill="black"/>
+      <path d="M43 66C43.8 68.4 45.5 70.1 48 70.1C49.4 70.1 50 68.7 50 67.6C50 68.7 50.6 70.1 52 70.1C54.5 70.1 56.2 68.4 57 66" fill="none" stroke="black" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="70.5" cy="51" r="5" fill="black"/>
+    </mask></defs><rect x="5" y="5" width="90" height="90" rx="22" fill="url(#tile-tone)"/><rect x="5.8" y="5.8" width="88.4" height="88.4" rx="22" fill="none" stroke="url(#tile-rim)" stroke-width="1.25"/><path d="M16 30C16 23 17.5 17 21.5 14.5C23.9 13 26 14.5 28 15.5C32 17.5 42 24.5 48.5 27.2C49.35 27.5538 50.65 27.5538 51.5 27.2C58 24.5 68 17.5 72 15.5C74 14.5 76.1 13 78.5 14.5C82.5 17 84 23 84 30V66C84 79 76 88 65 88H35C24 88 16 79 16 66Z" fill="#08090B" opacity="0.24" transform="translate(0 1.4)" filter="url(#head-shadow)"/><path d="M16 30C16 23 17.5 17 21.5 14.5C23.9 13 26 14.5 28 15.5C32 17.5 42 24.5 48.5 27.2C49.35 27.5538 50.65 27.5538 51.5 27.2C58 24.5 68 17.5 72 15.5C74 14.5 76.1 13 78.5 14.5C82.5 17 84 23 84 30V66C84 79 76 88 65 88H35C24 88 16 79 16 66Z" fill="url(#head-tone)" mask="url(#face-mask)"/><path d="M82.3 51A11.8 11.8 0 1 1 58.7 51A11.8 11.8 0 1 1 82.3 51ZM75.5 51A5 5 0 1 1 65.5 51A5 5 0 1 1 75.5 51Z" fill="#E9B143" fill-rule="evenodd"/><path d="M79.85 51A9.35 9.35 0 1 1 61.15 51A9.35 9.35 0 1 1 79.85 51ZM78.6 51A8.1 8.1 0 1 1 62.4 51A8.1 8.1 0 1 1 78.6 51Z" fill="#D49124" opacity="0.58" fill-rule="evenodd"/><circle cx="67.5" cy="48.5" r="1.5" fill="#FFF8E8" opacity="0.78"/><path d="M43 66C43.8 68.4 45.5 70.1 48 70.1C49.4 70.1 50 68.7 50 67.6C50 68.7 50.6 70.1 52 70.1C54.5 70.1 56.2 68.4 57 66" fill="none" stroke="#17191D" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/></svg>

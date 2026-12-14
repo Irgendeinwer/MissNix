@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/docs/banner-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/docs/banner.svg" />
-    <img src="assets/docs/banner.svg" alt="MissNix — local music release radar" width="520" />
+    <img src="assets/docs/banner.svg" alt="MissNix — local music release radar with the Deadpan Radar Watchman mark" width="520" />
   </picture>
   <div>
     <a href="https://github.com/Irgendeinwer/MissNix/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/Irgendeinwer/MissNix/ci.yml?style=flat-square&amp;label=CI&amp;labelColor=1F1C19&amp;color=332E29" /></a>
