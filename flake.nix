@@ -205,6 +205,7 @@
       apps = forAllSystems (
         system:
         let
+          pkgs = nixpkgs.legacyPackages.${system};
           app = {
             type = "app";
             program = lib.getExe self.packages.${system}.default;
@@ -212,10 +213,23 @@
               description = "Desktop release radar for your local music library";
             };
           };
+          bumpVersion = pkgs.writeShellApplication {
+            name = "missnix-bump-version";
+            runtimeInputs = [ pkgs.python3 ];
+            text = ''
+              export MISSNIX_ROOT="$PWD"
+              exec python3 ${./scripts/bump_version.py} "$@"
+            '';
+          };
         in
         {
           missnix = app;
           default = app;
+          bump-version = {
+            type = "app";
+            program = lib.getExe bumpVersion;
+            meta.description = "Bump MissNix workspace and lockfile versions";
+          };
         }
       );
 
