@@ -241,12 +241,17 @@ jobs:
         run: |
           set -euo pipefail
           test -x ./result/bin/missnix
+          test -x ./result/bin/.missnix-wrapped
           test -f ./result/share/applications/missnix.desktop
           test -f ./result/share/icons/hicolor/scalable/apps/missnix.svg
-          grep -q "LD_LIBRARY_PATH" ./result/bin/missnix
-          grep -qiE "wayland" ./result/bin/missnix
-          grep -qiE "libx11" ./result/bin/missnix
-          grep -qiE "libgl" ./result/bin/missnix
+          ! grep -qa "LD_LIBRARY_PATH" ./result/bin/missnix
+          grep -qa "libnotify" ./result/bin/missnix
+          grep -qa "xdg-utils" ./result/bin/missnix
+          grep -qa "zenity" ./result/bin/missnix
+          RPATH=$(readelf -Wd ./result/bin/.missnix-wrapped | grep -E 'RUNPATH|RPATH')
+          grep -qiE "wayland" <<<"$RPATH"
+          grep -qiE "libx11" <<<"$RPATH"
+          grep -qiE "libgl" <<<"$RPATH"
           ./result/bin/missnix --version
           ./result/bin/missnix --help
           SMOKE_DIR=$(mktemp -d)
