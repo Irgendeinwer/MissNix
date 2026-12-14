@@ -3,7 +3,11 @@ pub mod musicbrainz;
 
 use serde::{Deserialize, Serialize};
 
-pub const USER_AGENT: &str = "MissNix/1.3.0 ( https://github.com/Irgendeinwer/MissNix )";
+pub const USER_AGENT: &str = concat!(
+    "MissNix/",
+    env!("CARGO_PKG_VERSION"),
+    " ( https://github.com/Irgendeinwer/MissNix )"
+);
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArtistSearchCandidate {
