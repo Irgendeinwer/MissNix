@@ -101,6 +101,7 @@
           buildInputs =
             runtimeGuiLibs
             ++ [
+              pkgs.aws-lc
               pkgs.sqlite
             ]
             ++ lib.optionals stdenv.hostPlatform.isLinux [

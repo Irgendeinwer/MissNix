@@ -17,6 +17,15 @@ updates:
         patterns:
           - "slint"
           - "slint-build"
+      # Batch low-risk Cargo patch bumps, but keep minor/0.x/major bumps isolated.
+      cargo-patches:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "slint"
+          - "slint-build"
+        update-types:
+          - "patch"
 
   # Review the UI test runtime updates alongside the Cargo Slint group.
   - package-ecosystem: "npm"
@@ -28,6 +37,14 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    groups:
+      # Keep major UI test runner upgrades separate for easier review.
+      ui-tests-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: "github-actions"
     directory: "/"
