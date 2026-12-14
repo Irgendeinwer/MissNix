@@ -104,7 +104,7 @@ Or in **Home Manager** (with optional scheduled checks and desktop notifications
 ```nix
 { inputs, ... }:
 {
-  imports = [ inputs.missnix.homeManagerModules.default ];
+  imports = [ inputs.missnix.homeModules.default ];
 
   programs.missnix = {
     enable = true;

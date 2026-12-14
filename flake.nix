@@ -185,9 +185,9 @@
         default = self.nixosModules.missnix;
       };
 
-      homeManagerModules = {
+      homeModules = {
         missnix = import ./nix/hm-module.nix self;
-        default = self.homeManagerModules.missnix;
+        default = self.homeModules.missnix;
       };
 
       packages = forAllSystems (
