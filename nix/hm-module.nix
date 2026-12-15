@@ -27,15 +27,19 @@ let
           "\\"
           "\""
           "$"
-          "`"
           "%"
+          "\n"
+          "\r"
+          "\t"
         ]
         [
           "\\\\"
           "\\\""
-          "\\$"
-          "\\`"
+          "$$"
           "%%"
+          "\\n"
+          "\\r"
+          "\\t"
         ]
         (toString arg)
     }\"";
@@ -130,8 +134,9 @@ in
           Unit = {
             Description = "MissNix headless local music scan and new-release radar check";
             Documentation = "https://github.com/Irgendeinwer/MissNix";
-            After = [ "network-online.target" ];
-            Wants = [ "network-online.target" ];
+            After = lib.optional cfg.timer.notify "graphical-session.target";
+            # Never cancel, restart, or synchronously run a long batch scan during HM activation.
+            X-SwitchMethod = "keep-old";
           };
           Service = {
             Type = "oneshot";
