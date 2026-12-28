@@ -213,7 +213,7 @@ jobs:
       # branch writes; PRs and other branches can still read its cache.
       # Keep the action and binary versions in sync with nix-cache-audit.yml.
       - name: Configure Hestia binary cache
-        uses: Mic92/hestia@v3.1.0
+        uses: Mic92/hestia@v3.2.0
         with:
           version: v3.1.0
           upstream-cache-filter: true
